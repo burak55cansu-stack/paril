@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Parıl</string>
+    <string name="title_activity_main">Parıl</string>
+    <string name="package_name">com.parilgame.nightgarden</string>
+    <string name="custom_url_scheme">com.parilgame.nightgarden</string>
+    <!-- TEST uygulama kimliği (Google örnek ID). Yayından önce kendi AdMob App ID'nle değiştir: ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

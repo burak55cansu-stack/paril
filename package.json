@@ -1,0 +1,25 @@
+{
+  "name": "paril-gece-bahcesi",
+  "version": "1.0.0",
+  "description": "Parıl - gece bahçesi survivor-like aksiyon oyunu",
+  "scripts": {
+    "build": "node build.js",
+    "build:web": "node build.js --web",
+    "sync": "node build.js && cap sync android",
+    "test": "node test/smoke.js && node test/ui.js",
+    "art": "node tools/art.js",
+    "shots": "node tools/shots.js"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@fontsource/fredoka": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

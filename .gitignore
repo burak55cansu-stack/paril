@@ -1,0 +1,13 @@
+node_modules/
+dist-web/
+signing/
+android/keystore.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+test/shots/
+tools/_tmp_*
+*.aab
+*.apk

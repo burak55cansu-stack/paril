@@ -1,0 +1,61 @@
+name: Android AAB derle
+
+on:
+  workflow_dispatch:   # GitHub'da Actions sekmesinden "Run workflow" ile elle çalıştır
+  push:
+    branches: [main]
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Oyunu derle ve Android'e kopyala
+        run: |
+          node build.js
+          npx cap sync android
+
+      - name: İmza anahtarını hazırla
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p signing
+          echo "$KEYSTORE_B64" | base64 -d > signing/parilgame-upload.keystore
+          cat > android/keystore.properties <<PROPS
+          storeFile=../signing/parilgame-upload.keystore
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=parilgame
+          keyPassword=$KEYSTORE_PASSWORD
+          PROPS
+
+      - name: AAB (Play Store paketi) derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: APK (telefonda deneme) derle
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paril-android
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk
