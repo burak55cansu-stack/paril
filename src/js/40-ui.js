@@ -119,7 +119,7 @@ function startRun() {
   $('banner').classList.remove('show'); $('bossbar').classList.remove('show');
   hudCache = {};
   const h = $('hint');
-  if (!S.seenHint) { h.textContent = T('hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 7000); S.seenHint = true; save(); }
+  if (!S.seenHint) { h.textContent = T(matchMedia('(pointer:coarse)').matches ? 'hint' : 'hintPc'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 7000); S.seenHint = true; save(); }
   else h.classList.remove('show');
   sfx.click();
 }
@@ -163,7 +163,7 @@ function resumePlay() { state = 'play'; hideScr(); setBody(); }
 /* canlandirma ekrani */
 let reviveTm = 0, reviveLeft = 0, reviveBusy = false;
 function openRevive() {
-  if (Ads.native && !Ads.ready) { endRun(false); return; }
+  if ((Ads.native && !Ads.ready) || (window.__crazy && !Ads.crazy)) { endRun(false); return; }
   state = 'revive'; joy.on = false; joy.dx = joy.dy = 0;
   $('tRevive').textContent = T('reviveT'); $('reviveSub').textContent = T('reviveS');
   $('btnRevive').innerHTML = `${adSvg} ${T('revive')}`; $('btnGiveUp').textContent = T('giveup');

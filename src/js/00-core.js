@@ -43,6 +43,7 @@ const STR = {
     time: 'Süre', kills: 'Yenilen böcek', level: 'Seviye', gold: 'Toplanan polen', bonus: 'Bonus', newBest: 'Yeni rekor!',
     x2: '×2 Reklam izle', again: 'Tekrar dene', home: 'Ana sayfa',
     hint: 'Parmağını sürükle: ışık seni takip eder',
+    hintPc: 'Fareyi basılı tutup sürükle ya da WASD / ok tuşları: ışık seni takip eder',
     owlW: 'Baykuş geliyor!', queenW: 'Karanlığın Kraliçesi!', eliteW: 'Dev böcek!', swarmW: 'Karınca sürüsü!', owlDown: 'Baykuş yenildi!',
     heal: 'Şifa', healD: 'Canının %35\'ini yenile', coins: 'Altın polen', coinsD: '+40 altın polen',
     discovered: 'Yeni böcek keşfedildi', dexC: 'keşfedilen', unk: '???', killsN: 'yenilen',
@@ -68,6 +69,7 @@ const STR = {
     time: 'Time', kills: 'Bugs beaten', level: 'Level', gold: 'Pollen collected', bonus: 'Bonus', newBest: 'New best!',
     x2: '×2 Watch ad', again: 'Try again', home: 'Home',
     hint: 'Drag your finger: the light follows you',
+    hintPc: 'Hold and drag the mouse, or use WASD / arrow keys',
     owlW: 'The Owl is coming!', queenW: 'Queen of Darkness!', eliteW: 'Giant beetle!', swarmW: 'Ant swarm!', owlDown: 'Owl defeated!',
     heal: 'Heal', healD: 'Restore 35% health', coins: 'Golden pollen', coinsD: '+40 golden pollen',
     discovered: 'New bug discovered', dexC: 'discovered', unk: '???', killsN: 'beaten',
@@ -113,8 +115,9 @@ function ac() {
   if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
   return AC;
 }
+let adMute = false;
 function tone(f, d, type, v, f2, delay) {
-  if (!S.sound || !AC) return;
+  if (!S.sound || !AC || adMute) return;
   const a = AC; if (a.state !== 'running') return;
   const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
@@ -163,10 +166,40 @@ const Music = {
 };
 
 /* ---------- reklamlar ---------- */
+/* CrazyGames SDK v3 (sadece --crazy build'inde yuklenir) */
+function crazyAd(type) {
+  return new Promise(resolve => {
+    let done = false;
+    const fin = ok => { if (done) return; done = true; clearTimeout(to); adMute = false; resolve(ok); };
+    const to = setTimeout(() => fin(false), 120000);
+    try {
+      window.CrazyGames.SDK.ad.requestAd(type, {
+        adStarted: () => { adMute = true; },
+        adFinished: () => fin(true),
+        adError: () => fin(false)
+      });
+    } catch (e) { fin(false); }
+  });
+}
+let gpOn = false;
+function syncGameplay() {
+  if (!Ads.crazy) return;
+  const on = state === 'play';
+  if (on === gpOn) return;
+  gpOn = on;
+  try { on ? window.CrazyGames.SDK.game.gameplayStart() : window.CrazyGames.SDK.game.gameplayStop(); } catch (e) {}
+}
 const Ads = {
-  native: false, ready: false, lastInter: 0,
+  native: false, ready: false, lastInter: 0, crazy: false,
   units() { return CONFIG.TEST_ADS ? CONFIG.TEST_UNITS : CONFIG.REAL_UNITS; },
   async init() {
+    if (window.__crazy) {
+      try {
+        await window.CrazyGames.SDK.init();
+        this.crazy = window.CrazyGames.SDK.environment !== 'disabled';
+      } catch (e) { console.warn('CrazyGames init', e); }
+      return;
+    }
     this.native = !!(window.__isNative && window.__AdMob);
     if (!this.native) return;
     const A = window.__AdMob;
@@ -181,6 +214,7 @@ const Ads = {
   async interstitial() {
     const now = Date.now();
     if (this.lastInter && now - this.lastInter < CONFIG.INTERSTITIAL_MIN_GAP_MS) return;
+    if (window.__crazy) { if (!this.crazy) return; this.lastInter = now; await crazyAd('midgame'); return; }
     if (!this.native) { this.lastInter = now; return fakeAd('interstitial'); }
     if (!this.ready) return;
     const A = window.__AdMob; const hs = [];
@@ -197,6 +231,12 @@ const Ads = {
     finally { hs.forEach(h => { try { h.remove(); } catch (e) {} }); }
   },
   async rewarded() {
+    if (window.__crazy) {
+      if (!this.crazy) { toast(T('noad')); return false; }
+      const ok = await crazyAd('rewarded');
+      if (!ok) toast(T('noad'));
+      return ok;
+    }
     if (!this.native) return fakeAd('rewarded');
     if (!this.ready) { toast(T('noad')); return false; }
     const A = window.__AdMob; const hs = []; let got = false;

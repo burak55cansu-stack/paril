@@ -1,11 +1,13 @@
 // Kullanım:
 //   node build.js          -> www/ (Android uygulaması için: index.html + ads-bridge.js)
+//   node build.js --crazy  -> dist-crazy/index.html (CrazyGames SDK v3 ile)
 //   node build.js --web    -> dist-web/index.html (tek dosya, tarayıcıda oynanabilir önizleme)
 const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
 
 const web = process.argv.includes('--web');
+const crazy = process.argv.includes('--crazy');
 const root = __dirname;
 const fontDir = path.join(root, 'node_modules/@fontsource/fredoka/files');
 
@@ -27,7 +29,12 @@ const jsDir = path.join(root, 'src/js');
 const js = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
 html = html.replace('/*FONTS*/', fonts).replace('/*GAMEJS*/', () => js);
 
-if (web) {
+if (crazy) {
+  html = html.replace('<!--ADS_BRIDGE-->', '<script>window.__crazy=1</script>\n<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>');
+  fs.mkdirSync(path.join(root, 'dist-crazy'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'dist-crazy/index.html'), html);
+  console.log('dist-crazy/index.html', (html.length / 1024).toFixed(0) + ' KB');
+} else if (web) {
   html = html.replace('<!--ADS_BRIDGE-->', '');
   fs.mkdirSync(path.join(root, 'dist-web'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist-web/index.html'), html);

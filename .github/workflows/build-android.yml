@@ -35,11 +35,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           mkdir -p signing
-          echo "Anahtar uzunlugu: ${#KEYSTORE_B64}"
-          printf %s "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -di > signing/parilgame-upload.keystore
-          ls -l signing/parilgame-upload.keystore
-          KEYSTORE_PASSWORD=$(printf %s "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
-          echo "Sifre uzunlugu: ${#KEYSTORE_PASSWORD}"
+          echo "$KEYSTORE_B64" | base64 -d > signing/parilgame-upload.keystore
           cat > android/keystore.properties <<PROPS
           storeFile=../signing/parilgame-upload.keystore
           storePassword=$KEYSTORE_PASSWORD

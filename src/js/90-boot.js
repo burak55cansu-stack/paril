@@ -2,6 +2,7 @@
 let lastTs = 0, trailT = 0;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+  syncGameplay();
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   if (state === 'home') {
     drawHome(dt);
